@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>The Kade Escape</title>
+<style>
+:root{--bg:#f7f4ee;--fg:#221e1a;--mu:#6d655c;--card:#fffdf9;--bd:#ddd5c8;--ac:#8a3b2e;--acf:#fff;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root{--bg:#14120f;--fg:#ece6dc;--mu:#a39a8d;--card:#1d1a16;--bd:#363029;--ac:#d6705e;--acf:#14120f;color-scheme:dark}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.6 Georgia,'Times New Roman',serif}
+header{padding:16px 16px 0;max-width:760px;margin:auto}
+h1{font-size:1.3rem;margin:0}h2{font-size:1.2rem;margin:.2em 0 .6em}h3{font-size:1rem;margin:1em 0 .4em}
+nav{display:flex;gap:4px;overflow-x:auto;padding:12px 16px 0;max-width:760px;margin:auto;font-family:system-ui,sans-serif}
+nav button{flex:none;background:none;border:0;border-bottom:2px solid transparent;color:var(--mu);padding:8px 10px;font:inherit;font-size:.9rem;cursor:pointer}
+nav button.on{color:var(--fg);border-color:var(--ac)}
+main{max-width:760px;margin:auto;padding:12px 16px 60px;font-family:system-ui,sans-serif}
+.prose p{font:1.05rem/1.75 Georgia,serif;margin:0 0 1em}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:10px;padding:12px;margin:10px 0}
+select{width:100%;font:inherit;font-size:.95rem;color:var(--fg);background:var(--bg);border:1px solid var(--bd);border-radius:8px;padding:8px}
+button.b{background:var(--ac);color:var(--acf);border:0;border-radius:8px;padding:9px 14px;font:inherit;font-size:.9rem;cursor:pointer}
+button.g{background:none;color:var(--fg);border:1px solid var(--bd);border-radius:8px;padding:7px 12px;font:inherit;font-size:.85rem;cursor:pointer}
+.row{display:flex;gap:8px;align-items:center}.row>*{flex:1}.row>.f{flex:none}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.stat{display:flex;justify-content:space-between;gap:8px;border-bottom:1px dashed var(--bd);padding:3px 0;font-size:.9rem}
+.tag{font-size:.75rem;color:var(--mu)}.ok{color:#3a8a4f}
+.out{border-left:3px solid var(--ac);padding:6px 12px;margin:10px 0;background:var(--card)}
+details{margin:12px 0}summary{cursor:pointer;color:var(--mu);font-size:.9rem}
+</style>
+</head>
+<body>
+<header><h1 id="ttl"></h1></header>
+<nav id="nav"></nav>
+<main id="m"></main>
+<script src="story.js"></script>
+<script>
+const S=window.STORY,esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+if(!S||!S.chapters||!S.chapters.length){document.getElementById('m').innerHTML='<p>The story file (story.js) is missing or empty.</p>'}
+else{
+S.picks=S.picks||{};S.hist=S.hist||[];S.rel=S.rel||[];S.rolls=S.rolls||[];S.log=S.log||[];S.quests=S.quests||[];
+document.title=S.title;document.getElementById('ttl').textContent=S.title;
+var tab='read',cur=S.chapters[0].id,mech=true;
+try{mech=localStorage.getItem('kade-mech')!=='0'}catch(e){}
+const ch=id=>S.chapters.find(c=>c.id===id);
+const paras=t=>String(t||'').split(/\n\s*\n/).map(p=>`<p>${esc(p).replace(/\n/g,'<br>')}</p>`).join('');
+const L=a=>a.map(x=>`<div class="stat"><span>${esc(x.n)}</span><b>${x.v}${x.m?'/'+x.m:''}</b></div>`).join('');
+function vRead(){
+ const c=ch(cur)||S.chapters[0];cur=c.id;
+ let h=`<div class="row"><select onchange="cur=this.value;R();scrollTo(0,0)">${S.chapters.map(k=>`<option value="${k.id}" ${k.id===cur?'selected':''}>${esc(k.title)}</option>`).join('')}</select><button class="g f" onclick="tog()">${mech?'Hide':'Show'} mechanics</button></div><h2>${esc(c.title)}</h2><div class="prose">${paras(c.text)}</div>`;
+ if(mech){
+  h+=`<details><summary>Status panel · ${esc(S.char.name)}</summary><div class="card"><div class="grid"><div>${L(S.char.attrs)}</div><div>${L(S.char.skills)}</div></div><h3>Active quests</h3>${S.quests.filter(q=>q.s==='active').map(q=>`<div>• ${esc(q.t)}</div>`).join('')||'<span class="tag">None</span>'}</div></details>`;
+  const rs=S.rolls.filter(r=>r.c===c.id);
+  if(rs.length)h+='<h3>Dice checks</h3><div class="card">'+rs.map(r=>`<div class="stat"><span>${esc(r.p||'Check')}</span><span>${r.r}+${r.b}=${r.t} vs ${r.dc} · ${esc(r.res)}</span></div>`).join('')+'</div>';
+ }
+ if(c.choices&&c.choices.length){
+  h+='<h3>Decision</h3>';
+  c.choices.forEach((o,i)=>{const on=S.picks[c.id]===o.id;
+   h+=`<div class="card" ${on?'style="border-color:var(--ac)"':''}><b>${i+1}. ${esc(o.l)}</b><div class="tag">${esc(o.d)}</div>${on?'<div class="tag ok" style="margin-top:6px">✓ Winning choice</div>':''}</div>`});
+  const w=c.choices.find(o=>o.id===S.picks[c.id]);
+  if(w){const nx=w.n&&ch(w.n);h+=`<div class="out"><b>Outcome: ${esc(w.l)}</b><div class="prose" style="margin-top:6px">${w.o?paras(w.o):''}</div>${nx?`<button class="b" onclick="cur='${nx.id}';R();scrollTo(0,0)">Continue: ${esc(nx.title)} →</button>`:''}</div>`}
+ }
+ return h}
+function vSheet(){
+ return `<h2>${esc(S.char.name)}</h2><div class="grid"><div>${L(S.char.attrs)}</div><div>${L(S.char.skills)}</div></div><h3>Relationships</h3>`
+ +(S.rel.map(r=>`<div class="card"><b>${esc(r.n)}</b><div>${esc(r.i)}</div></div>`).join('')||'<span class="tag">None yet.</span>')
+ +'<h3>Stat history</h3>'+(S.hist.slice().reverse().slice(0,30).map(x=>`<div class="stat"><span>${esc(x.n)} ${x.o}→${x.v}</span><span class="tag">${esc(x.w||'')} · ${esc(x.t)}</span></div>`).join('')||'<span class="tag">No changes yet.</span>')}
+function vLog(){
+ return '<h3>Quests</h3>'+S.quests.map(q=>`<div class="card">${esc(q.t)} <span class="tag">· ${esc(q.s)}</span></div>`).join('')
+ +'<h3>Decision log</h3>'+(S.log.map(l=>`<div class="card"><b>${esc(l.t)}</b><div>${esc(l.l)}</div></div>`).join('')||'<span class="tag">No decisions yet.</span>')}
+window.tog=()=>{mech=!mech;try{localStorage.setItem('kade-mech',mech?'1':'0')}catch(e){}R()};
+window.R=()=>{
+ document.getElementById('nav').innerHTML=[['read','Story'],['sheet','Sheet'],['log','Quests']].map(t=>`<button class="${tab===t[0]?'on':''}" onclick="tab='${t[0]}';R();scrollTo(0,0)">${t[1]}</button>`).join('');
+ document.getElementById('m').innerHTML={read:vRead,sheet:vSheet,log:vLog}[tab]()};
+window.cur=cur;R();
+}
+</script>
+</body>
+</html>
